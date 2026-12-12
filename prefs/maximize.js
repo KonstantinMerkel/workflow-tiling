@@ -12,6 +12,7 @@ const SELF_MAXIMIZE_MODES = [
         label: 'All except listed apps',
         subtitle: 'Every app except those listed below',
     },
+    { value: 'all', label: 'All apps', subtitle: 'Every app may maximize itself' },
 ];
 
 const FOCUS_POLICIES = [

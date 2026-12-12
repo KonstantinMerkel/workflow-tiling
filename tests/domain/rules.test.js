@@ -230,6 +230,8 @@ describe('self-maximization rules', () => {
         expect(allowsSelfMaximize(rules(SelfMaximizeMode.ALLOW_LISTED), writer)).toBe(false);
         expect(allowsSelfMaximize(rules(SelfMaximizeMode.ALL_EXCEPT_LISTED), firefox)).toBe(true);
         expect(allowsSelfMaximize(rules(SelfMaximizeMode.ALL_EXCEPT_LISTED), writer)).toBe(false);
+        expect(allowsSelfMaximize(rules(SelfMaximizeMode.ALL), firefox)).toBe(true);
+        expect(allowsSelfMaximize(rules(SelfMaximizeMode.ALL), writer)).toBe(true);
     });
 
     it('reads only a maximization in both directions as maximized', () => {

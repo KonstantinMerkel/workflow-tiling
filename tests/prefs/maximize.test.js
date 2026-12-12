@@ -50,6 +50,11 @@ describe('Preferences', () => {
             expect(mockSettingsStore['self-maximize-mode']).toBe('all-except-listed');
             expect(group('Allowed Apps').visible).toBe(false);
             expect(group('Blocked Apps').visible).toBe(true);
+            modeRow.selected = 3;
+            modeRow.emit('notify::selected');
+            expect(mockSettingsStore['self-maximize-mode']).toBe('all');
+            expect(group('Allowed Apps').visible).toBe(false);
+            expect(group('Blocked Apps').visible).toBe(false);
             modeRow.selected = 0;
             modeRow.emit('notify::selected');
             expect(group('Blocked Apps').visible).toBe(false);

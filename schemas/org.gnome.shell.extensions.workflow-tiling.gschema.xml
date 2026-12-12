@@ -22,10 +22,11 @@
         <choice value="never"/>
         <choice value="allow-listed"/>
         <choice value="all-except-listed"/>
+        <choice value="all"/>
       </choices>
       <default>'allow-listed'</default>
       <summary>Self-Maximization</summary>
-      <description>Which apps may maximize or fullscreen their tiled windows themselves (title bar, F11, starting maximized). 'never', 'allow-listed' (only apps in self-maximize-allow-list) or 'all-except-listed' (all apps except those in self-maximize-block-list).</description>
+      <description>Which apps may maximize or fullscreen their tiled windows themselves (title bar, F11, starting maximized). 'never', 'allow-listed' (only apps in self-maximize-allow-list) or 'all-except-listed' (all apps except those in self-maximize-block-list) or 'all'.</description>
     </key>
     <key name="self-maximize-allow-list" type="as">
       <default>['firefox', 'org.mozilla.firefox', 'firefox-esr', 'librewolf', 'io.gitlab.librewolf-community', 'app.zen_browser.zen', 'chromium', 'chromium-browser', 'org.chromium.Chromium', 'google-chrome', 'com.google.Chrome', 'brave-browser', 'com.brave.Browser', 'microsoft-edge', 'com.microsoft.Edge', 'vivaldi-stable', 'com.vivaldi.Vivaldi', 'opera', 'com.opera.Opera', 'org.gnome.Epiphany']</default>

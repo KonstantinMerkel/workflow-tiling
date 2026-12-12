@@ -19,7 +19,7 @@ Moving and focusing windows has no shortcuts after installing (Focus Mode and Sw
 
 ## Maximizing
 Tiled windows keep their tile while maximized or fullscreen. Settings → Maximizing decides:
-- **Apps maximizing themselves** (title bar, F11, opening maximized): never, only listed apps (popular browsers by default), or all except listed apps (LibreOffice and OrcaSlicer by default). Other apps are put back into their tile. List entries are app ids or WM classes; `libreoffice` also covers `libreoffice-writer`.
+- **Apps maximizing themselves** (title bar, F11, opening maximized): never, only listed apps (popular browsers by default), all except listed apps (LibreOffice and OrcaSlicer by default), or all apps. Other apps are put back into their tile. List entries are app ids or WM classes; `libreoffice` also covers `libreoffice-writer`.
 - **When another window comes forward** (gains focus or opens in the same layout): keep the maximization, unmaximize, or pass it on to that window. Except with keep, a layout holds one maximized window at a time: maximizing another one ends the first.
 - **Hide maximize button**: removes the button from all title bars while the extension is enabled. The original layout returns when the extension is disabled. If the extension stops loading without being disabled (for example after a GNOME upgrade), restore the button with `gsettings reset org.gnome.desktop.wm.preferences button-layout`.
 
