@@ -26,8 +26,10 @@ export function makeConfig(
     return { gaps, escalator: LayoutParser.parse(layouts), selfMaximize, focusPolicy, hotplugPolicy };
 }
 
-export function monitor(id, index, x, { primary = false, width = 1000, height = 1000, edid = null } = {}) {
-    return { id, edid: edid ?? `EDID:V:${id}:1`, index, geometry: { x, y: 0, width, height }, primary };
+export function monitor(
+    id, index, x, { primary = false, width = 1000, height = 1000, edid = null, connector = id } = {},
+) {
+    return { id, connector, edid: edid ?? `EDID:V:${id}:1`, index, geometry: { x, y: 0, width, height }, primary };
 }
 
 /** Display port with a manual frame queue (`flushLaters`). Work area = monitor geometry. */

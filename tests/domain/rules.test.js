@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TilingState } from '../../lib/domain/tiling-state.js';
-import { Topology } from '../../lib/domain/topology.js';
+import { Topology, monitorIds } from '../../lib/domain/topology.js';
 import { entrySlot } from '../../lib/domain/entry-slot.js';
 import { HotplugPolicy, planHotplug } from '../../lib/domain/policies/hotplug.js';
 import { toggledMode } from '../../lib/domain/policies/override/toggle.js';
@@ -71,48 +71,96 @@ describe('Topology', () => {
 
 describe('planHotplug', () => {
     const laptop = monitor('eDP-1', 0, 0, { primary: true });
-    const office = monitor('DP-3', 1, 1000, { edid: 'EDID:DEL:U27:111' });
+    const office = monitor('EDID:DEL:U27:111', 1, 1000, { edid: 'EDID:DEL:U27:111', connector: 'DP-3' });
 
     function evacuatedState(edid, connector) {
         const state = new TilingState();
-        state.place(1, 1, location(1, 'DP-3'), Mode.TILED);
+        state.place(1, 1, location(1, office.id), Mode.TILED);
         state.evacuate(1, edid, connector);
         return state;
     }
 
     it('evacuates windows of vanished monitors with their identity', () => {
         const state = new TilingState();
-        state.place(1, 1, location(1, 'DP-3'), Mode.TILED);
+        state.place(1, 1, location(1, office.id), Mode.TILED);
         state.place(2, 2, location(1, 'eDP-1'), Mode.TILED);
         const plan = planHotplug(state.view(), new Topology([laptop, office]), new Topology([laptop]));
         expect(plan.evacuate).toEqual([{ id: 1, edid: 'EDID:DEL:U27:111', connector: 'DP-3' }]);
         expect(plan.restore).toEqual([]);
+        expect(plan.renames).toEqual([]);
+    });
+
+    it('keeps windows on a monitor that changed connector while its id stayed', () => {
+        const state = new TilingState();
+        state.place(1, 1, location(1, office.id), Mode.TILED);
+        const moved = { ...office, connector: 'DP-5' };
+        const plan = planHotplug(state.view(), new Topology([laptop, office]), new Topology([laptop, moved]));
+        expect(plan).toMatchObject({ evacuate: [], restore: [], renames: [] });
     });
 
     it('restores to the same EDID under a different connector', () => {
         const state = evacuatedState('EDID:DEL:U27:111', 'DP-3');
-        const renamed = { ...office, id: 'DP-5' };
-        const plan = planHotplug(state.view(), new Topology([laptop]), new Topology([laptop, renamed]));
-        expect(plan.restore).toEqual([{ id: 1, monitorId: 'DP-5' }]);
+        const moved = { ...office, connector: 'DP-5' };
+        const plan = planHotplug(state.view(), new Topology([laptop]), new Topology([laptop, moved]));
+        expect(plan.restore).toEqual([{ id: 1, monitorId: office.id }]);
     });
 
     it('never restores to a different monitor on the same connector', () => {
         const state = evacuatedState('EDID:DEL:U27:111', 'DP-3');
-        const other = { ...office, edid: 'EDID:LG:27UK:999' };
+        const other = { ...office, id: 'EDID:LG:27UK:999', edid: 'EDID:LG:27UK:999' };
         expect(planHotplug(state.view(), new Topology([laptop]), new Topology([laptop, other])).restore).toEqual([]);
     });
 
     it('lets the connector decide between identical twins and without EDID', () => {
-        const twinA = { ...office, id: 'DP-3' };
-        const twinB = { ...office, id: 'DP-4', index: 2 };
+        const twinA = { ...office, id: 'CONNECTOR:DP-3', connector: 'DP-3' };
+        const twinB = { ...office, id: 'CONNECTOR:DP-4', connector: 'DP-4', index: 2 };
         const state = evacuatedState('EDID:DEL:U27:111', 'DP-4');
         const plan = planHotplug(state.view(), new Topology([laptop]), new Topology([laptop, twinA, twinB]));
-        expect(plan.restore).toEqual([{ id: 1, monitorId: 'DP-4' }]);
+        expect(plan.restore).toEqual([{ id: 1, monitorId: 'CONNECTOR:DP-4' }]);
 
         const noEdid = evacuatedState('CONNECTOR:DP-3', 'DP-3');
         expect(planHotplug(noEdid.view(), new Topology([laptop]), new Topology([laptop, office])).restore).toEqual([
-            { id: 1, monitorId: 'DP-3' },
+            { id: 1, monitorId: office.id },
         ]);
+    });
+
+    it('keeps windows with a twin whose id changes when its sibling connects or leaves', () => {
+        const state = new TilingState();
+        state.place(1, 1, location(1, office.id), Mode.TILED);
+        const twinA = { ...office, id: 'CONNECTOR:DP-3' };
+        const twinB = { ...office, id: 'CONNECTOR:DP-4', connector: 'DP-4', index: 2 };
+        const alone = new Topology([laptop, office]);
+        const both = new Topology([laptop, twinA, twinB]);
+
+        const joined = planHotplug(state.view(), alone, both);
+        expect(joined.renames).toEqual([{ from: office.id, to: 'CONNECTOR:DP-3' }]);
+        expect(joined.evacuate).toEqual([]);
+
+        state.rekey(location(1, office.id), location(1, 'CONNECTOR:DP-3'));
+        expect(planHotplug(state.view(), both, alone).renames).toEqual([{ from: 'CONNECTOR:DP-3', to: office.id }]);
+    });
+
+    it('never treats another screen on the same connector as a rename', () => {
+        const state = new TilingState();
+        state.place(1, 1, location(1, office.id), Mode.TILED);
+        const other = { ...office, id: 'EDID:LG:27UK:999', edid: 'EDID:LG:27UK:999' };
+        const plan = planHotplug(state.view(), new Topology([laptop, office]), new Topology([laptop, other]));
+        expect(plan.renames).toEqual([]);
+        expect(plan.evacuate.map((e) => e.id)).toEqual([1]);
+    });
+});
+
+describe('monitorIds', () => {
+    it('uses the EDID id, and the connector without a complete EDID or for identical twins', () => {
+        expect(
+            monitorIds([
+                { connector: 'eDP-1', edid: 'CONNECTOR:eDP-1' },
+                { connector: 'DP-3', edid: 'EDID:DEL:U27:1' },
+                { connector: 'DP-4', edid: 'EDID:DEL:U27:1' },
+                { connector: 'HDMI-1', edid: 'EDID:LG:27UK:9' },
+                { connector: 'HDMI-2', edid: null },
+            ]),
+        ).toEqual(['CONNECTOR:eDP-1', 'CONNECTOR:DP-3', 'CONNECTOR:DP-4', 'EDID:LG:27UK:9', 'CONNECTOR:HDMI-2']);
     });
 });
 
@@ -151,6 +199,7 @@ describe('planHotplug with FOLLOW_PRIMARY', () => {
             evacuate: [],
             restore: [],
             move: null,
+            renames: [],
         });
 
         const plan = planHotplug(state.view(), undocked, docked, FOLLOW);
