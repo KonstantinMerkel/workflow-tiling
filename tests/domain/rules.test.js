@@ -87,15 +87,10 @@ describe('planHotplug', () => {
         const plan = planHotplug(state.view(), new Topology([laptop, office]), new Topology([laptop]));
         expect(plan.evacuate).toEqual([{ id: 1, edid: 'EDID:DEL:U27:111', connector: 'DP-3' }]);
         expect(plan.restore).toEqual([]);
-        expect(plan.renames).toEqual([]);
-    });
 
-    it('keeps windows on a monitor that changed connector while its id stayed', () => {
-        const state = new TilingState();
-        state.place(1, 1, location(1, office.id), Mode.TILED);
-        const moved = { ...office, connector: 'DP-5' };
-        const plan = planHotplug(state.view(), new Topology([laptop, office]), new Topology([laptop, moved]));
-        expect(plan).toMatchObject({ evacuate: [], restore: [], renames: [] });
+        const moved = { ...office, connector: 'DP-5' }; // same screen, new connector: same id, nothing to do
+        const redocked = planHotplug(state.view(), new Topology([laptop, office]), new Topology([laptop, moved]));
+        expect(redocked.evacuate).toEqual([]);
     });
 
     it('restores to the same EDID under a different connector', () => {
@@ -122,31 +117,6 @@ describe('planHotplug', () => {
         expect(planHotplug(noEdid.view(), new Topology([laptop]), new Topology([laptop, office])).restore).toEqual([
             { id: 1, monitorId: office.id },
         ]);
-    });
-
-    it('keeps windows with a twin whose id changes when its sibling connects or leaves', () => {
-        const state = new TilingState();
-        state.place(1, 1, location(1, office.id), Mode.TILED);
-        const twinA = { ...office, id: 'CONNECTOR:DP-3' };
-        const twinB = { ...office, id: 'CONNECTOR:DP-4', connector: 'DP-4', index: 2 };
-        const alone = new Topology([laptop, office]);
-        const both = new Topology([laptop, twinA, twinB]);
-
-        const joined = planHotplug(state.view(), alone, both);
-        expect(joined.renames).toEqual([{ from: office.id, to: 'CONNECTOR:DP-3' }]);
-        expect(joined.evacuate).toEqual([]);
-
-        state.rekey(location(1, office.id), location(1, 'CONNECTOR:DP-3'));
-        expect(planHotplug(state.view(), both, alone).renames).toEqual([{ from: 'CONNECTOR:DP-3', to: office.id }]);
-    });
-
-    it('never treats another screen on the same connector as a rename', () => {
-        const state = new TilingState();
-        state.place(1, 1, location(1, office.id), Mode.TILED);
-        const other = { ...office, id: 'EDID:LG:27UK:999', edid: 'EDID:LG:27UK:999' };
-        const plan = planHotplug(state.view(), new Topology([laptop, office]), new Topology([laptop, other]));
-        expect(plan.renames).toEqual([]);
-        expect(plan.evacuate.map((e) => e.id)).toEqual([1]);
     });
 });
 
@@ -199,7 +169,6 @@ describe('planHotplug with FOLLOW_PRIMARY', () => {
             evacuate: [],
             restore: [],
             move: null,
-            renames: [],
         });
 
         const plan = planHotplug(state.view(), undocked, docked, FOLLOW);

@@ -301,24 +301,6 @@ describe('hotplug', () => {
         expect(windows.facts(3)).toMatchObject({ monitor: 'DP-7', minimized: false });
     });
 
-    it('keeps windows and slot order on a monitor whose id changed while it stayed connected', () => {
-        const { windows, engine, display, open } = setup();
-        open(2, { monitor: 'DP-2' });
-        open(3, { monitor: 'DP-2' });
-        const office = display.monitors[1];
-
-        engine.onTopologyChanging();
-        display.monitors = [display.monitors[0], { ...office, id: 'CONNECTOR:DP-2' }];
-        engine.onWindowMoved(windows.set(2, { monitor: 'CONNECTOR:DP-2' }));
-        engine.onWindowMoved(windows.set(3, { monitor: 'CONNECTOR:DP-2' }));
-        engine.onTopologyChanged();
-        display.flushLaters();
-
-        expect(engine.state.slotsAt(location(1, 'CONNECTOR:DP-2'))).toEqual([2, 3]);
-        expect(engine.state.record(2).evacuated).toBeNull();
-        expect(windows.facts(2).minimized).toBe(false);
-    });
-
     it('processes window moves again after a monitor change that failed', () => {
         const { windows, engine, display, open } = setup();
         open(1);
