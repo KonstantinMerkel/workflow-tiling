@@ -354,6 +354,7 @@ export function buildShortcutsPage(settings, connections) {
     monitorGroup.add(closeMinRow);
 
     monitorGroup.add(createRow(settings, 'shortcut-switch-monitor', 'Switch Monitors'));
+    monitorGroup.add(createRow(settings, 'shortcut-reset-layout', 'Reset Resized Layout'));
 
     shortcutsPage.add(monitorGroup);
 

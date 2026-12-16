@@ -14,6 +14,7 @@ export const mockSettingsStore = {
     'shortcut-close-workspace': [],
     'shortcut-switch-monitor': [],
     'shortcut-unminimize-workspace': [],
+    'shortcut-reset-layout': [],
     'debug-logging': false,
     'custom-layouts': '{}',
     'self-maximize-mode': 'allow-listed',

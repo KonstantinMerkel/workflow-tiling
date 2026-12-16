@@ -95,6 +95,10 @@ export default class WorkflowTilingExtension extends Extension {
             displayPort: this._displayPort,
             indicator: this._indicator,
             config: this._configSource.current(),
+            layoutStore: {
+                load: () => this._settings.get_string('resized-layouts'),
+                save: (text) => this._settings.set_string('resized-layouts', text),
+            },
         });
         this._events = new ShellEvents({
             windowPort: this._windowPort,

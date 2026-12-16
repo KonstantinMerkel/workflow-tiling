@@ -59,6 +59,11 @@ export class FakeDisplayPort {
         return this.active;
     }
 
+    /** Tokens double as indices; workspaces in `unknownWorkspaces` have none. */
+    workspaceIndex(key) {
+        return this.unknownWorkspaces?.includes(key) ? null : key;
+    }
+
     syncWorkspaces() {
         const removed = this.removedWorkspaces;
         this.removedWorkspaces = [];

@@ -17,6 +17,13 @@ Easily changeable via the graphical tool in settings, or create your own JSON: s
 ## Keyboard Shortcuts
 Moving and focusing windows has no shortcuts after installing (Focus Mode and Swap Mode are None), so nothing replaces GNOME's own shortcuts. In Settings → Keyboard Shortcuts, choose a mode: a fixed key set (Super + Arrows, Super + Shift + Arrows, Ctrl + Shift + H/J/K/L, Ctrl + Super + H/J/K/L, which GNOME does not use) or Custom to set your own; a warning marks keys GNOME or another shortcut already uses. To use a key GNOME already has (for example Super+Arrows), change it in GNOME's keyboard settings first. Shortcuts inside apps are not checked.
 
+## Resizing
+Drag the edge between two tiled windows (or resize with the keyboard) and every window along that edge follows live. The edge stops where a window would get smaller than its own minimum or 10% of the screen. Edges on the screen border snap back.
+
+A moved edge belongs to one monitor and workspace and stays when windows open or close: every layout of yours with an edge at the same place uses the moved one, and edges the other layouts add keep their configured place. Moved edges are kept across restarts.
+
+**Reset Resized Layout** (Settings → Keyboard Shortcuts → Monitor Actions, unbound by default) returns the focused window's monitor on the current workspace to your configured layouts.
+
 ## Maximizing
 Tiled windows keep their tile while maximized or fullscreen. Settings → Maximizing decides:
 - **Apps maximizing themselves** (title bar, F11, opening maximized): never, only listed apps (popular browsers by default), all except listed apps (LibreOffice and OrcaSlicer by default), or all apps. Other apps are put back into their tile. List entries are app ids or WM classes; `libreoffice` also covers `libreoffice-writer`.
