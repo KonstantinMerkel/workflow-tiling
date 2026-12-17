@@ -115,8 +115,23 @@ describe('adjusted layouts', () => {
 
     it('limits the range by the minimum size of every slot moved', () => {
         const seam = seamAt(grid.getLayoutForCount(3), 0, Direction.RIGHT);
-        const range = seamRange(grid.getLayoutForCount(3), [], [seam], (slot) => (slot === 0 ? 30 : 10));
-        expect(range).toEqual({ min: 30, max: 65 });
+        const limits = (slot) => ({ min: slot === 0 ? 30 : 10, max: Infinity });
+        expect(seamRange(grid.getLayoutForCount(3), [], [seam], limits)).toEqual({ min: 30, max: 65 });
+    });
+
+    it('limits the range by the maximum size of every slot moved', () => {
+        const seam = seamAt(two, 0, Direction.RIGHT);
+        const limits = (slot) => ({ min: 10, max: slot === 1 ? 55 : Infinity });
+        expect(seamRange(two, [], [seam], limits)).toEqual({ min: 45, max: 90 });
+    });
+
+    it('skips only the carried-over adjustment that would break the tiling', () => {
+        const four = grid.getLayoutForCount(4);
+        // top vertical seam moved at 4 windows, then the right column's seam at 3: together they leave a hole
+        const adjusted = adjustLayout(four, [adjustment('x', 50, 0, 50, 40), adjustment('y', 50, 50, 100, 30)]);
+        expect(rect(adjusted, 0)).toEqual([0, 0, 50, 50]); // the older adjustment is the one skipped
+        expect(rect(adjusted, 1)).toEqual([50, 0, 50, 30]);
+        expect(rect(adjusted, 3)).toEqual([50, 30, 50, 70]);
     });
 });
 
@@ -134,11 +149,33 @@ describe('ResizedLayouts', () => {
     it('replaces the adjustment of the same seam and clears per key', () => {
         const stored = new ResizedLayouts();
         stored.commit('a', [adjustment('x', 50, 0, 100, 60)]);
-        stored.commit('a', [adjustment('x', 50, 0, 50, 40)]);
+        stored.commit('a', [adjustment('x', 50, 0, 100, 55)]);
         stored.commit('b', [adjustment('y', 50, 50, 100, 70)]);
-        expect(stored.adjustments('a')).toEqual([adjustment('x', 50, 0, 50, 40)]);
+        expect(stored.adjustments('a')).toEqual([adjustment('x', 50, 0, 100, 55)]);
         expect(stored.clear('a')).toBe(true);
         expect(stored.clear('a')).toBe(false);
         expect(stored.adjustments('b')).toHaveLength(1);
+    });
+});
+
+describe('shorter seams', () => {
+    it('keep a longer adjustment for the seams they do not cover', () => {
+        const stored = new ResizedLayouts();
+        stored.commit('a', [adjustment('x', 50, 0, 100, 60)]); // moved with 2 windows
+        stored.commit('a', [adjustment('x', 50, 0, 50, 40)]); // then only the top half of the 2×2 grid
+        const four = adjustLayout(grid.getLayoutForCount(4), stored.adjustments('a'));
+        expect(rect(four, 0)).toEqual([0, 0, 40, 50]);
+        expect(rect(four, 2)).toEqual([0, 50, 60, 50]);
+    });
+
+    it('can be moved apart again after rekeying', () => {
+        const stored = new ResizedLayouts();
+        stored.commit('m#0', [adjustment('x', 50, 0, 100, 60)]);
+        stored.commit('m#1', [adjustment('x', 50, 0, 100, 40)]);
+        expect(stored.rekey((key) => ({ 'm#0': 'm#1', 'm#1': 'm#0' })[key])).toBe(true);
+        expect(stored.adjustments('m#0')[0].pos).toBe(40);
+        expect(stored.rekey(() => undefined)).toBe(false);
+        expect(stored.rekey((key) => (key === 'm#0' ? null : undefined))).toBe(true);
+        expect(stored.adjustments('m#0')).toEqual([]);
     });
 });
