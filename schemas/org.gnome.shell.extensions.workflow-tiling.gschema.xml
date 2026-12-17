@@ -216,6 +216,18 @@
       <description>Unminimize all windows on the active workspace.</description>
     </key>
 
+    <key name="shortcut-reset-layout" type="as">
+      <default><![CDATA[[]]]></default>
+      <summary>Reset Resized Layout</summary>
+      <description>Return the focused window's monitor, on the active workspace, to the configured layouts.</description>
+    </key>
+
+    <key name="resized-layouts" type="s">
+      <default>''</default>
+      <summary>Resized Layouts</summary>
+      <description>Internal: seams moved by resizing tiles, per monitor and workspace, as JSON.</description>
+    </key>
+
     <key name="first-run-hint-shown" type="b">
       <default>false</default>
       <summary>First-Run Hint Shown</summary>

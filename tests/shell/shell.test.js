@@ -289,7 +289,7 @@ describe('ShellEvents', () => {
     });
 
     it('reports removed workspaces on workspace-removed and on notify::n-workspaces', () => {
-        const engine = { onWorkspaceRemoved: vi.fn() };
+        const engine = { onWorkspaceRemoved: vi.fn(), onWorkspacesChanged: vi.fn() };
         const displayPort = { syncWorkspaces: vi.fn().mockReturnValueOnce([3]).mockReturnValueOnce([4, 5]) };
         const events = new ShellEvents({ windowPort: {}, displayPort, engine });
         const handlers = {};
@@ -299,6 +299,20 @@ describe('ShellEvents', () => {
         handlers['workspace-removed']();
         handlers['notify::n-workspaces'](); // a lowered fixed workspace count emits only this
         expect(engine.onWorkspaceRemoved.mock.calls).toEqual([[3], [4], [5]]);
+        handlers['workspace-added']();
+        handlers['workspaces-reordered']();
+        expect(engine.onWorkspacesChanged).toHaveBeenCalledTimes(4); // positions of the resized layouts
+    });
+
+    it('forwards size changes of a resize-grabbed window to onResizeFrame', () => {
+        const engine = { onGrabBegin: vi.fn(), onResizeFrame: vi.fn(), onFrameChanged: vi.fn(), onGrabEnd: vi.fn() };
+        const windowPort = { idOf: (w) => w.get_id() };
+        const events = new ShellEvents({ windowPort, displayPort: {}, engine });
+        events._onGrabBegin(fakeWindow(1), 0x0001 | 0x2000); // a resize op: a direction bit is set
+        events._onFrameChanged(1, false);
+        events._onFrameChanged(1, true);
+        expect(engine.onResizeFrame.mock.calls).toEqual([[1]]);
+        expect(engine.onFrameChanged).not.toHaveBeenCalled();
     });
 
     it('routes frame changes of the grabbed window away from onFrameChanged', () => {

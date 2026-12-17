@@ -59,6 +59,22 @@ export class FakeDisplayPort {
         return this.active;
     }
 
+    /**
+     * Without `workspaceOrder` (tokens by index) tokens double as indices; workspaces in `unknownWorkspaces` have
+     * none.
+     */
+    workspaceIndex(key) {
+        if (this.unknownWorkspaces?.includes(key)) return null;
+        if (!this.workspaceOrder) return key;
+        const index = this.workspaceOrder.indexOf(key);
+        return index === -1 ? null : index;
+    }
+
+    workspaceIndices() {
+        const order = this.workspaceOrder ?? [];
+        return new Map(order.map((token, index) => [token, index]));
+    }
+
     syncWorkspaces() {
         const removed = this.removedWorkspaces;
         this.removedWorkspaces = [];
