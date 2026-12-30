@@ -56,7 +56,7 @@ function fakeWindow(id, overrides = {}) {
         is_on_primary_monitor: () => true,
         get_workspace: () => 'ws-a',
         get_monitor: () => 0,
-        main_monitor: { get_monitors: () => [fakeMonitor('DP-1')] },
+        main_monitor: { get_number: () => 0, get_monitors: () => [fakeMonitor('DP-1')] },
         minimized: false,
         maximized_horizontally: false,
         maximized_vertically: false,
@@ -138,7 +138,11 @@ describe('GSettingsConfigSource', () => {
 });
 
 describe('MutterWindowPort', () => {
-    const displayPort = { workspaceKey: (ws) => (ws === 'ws-a' ? 7 : null), workspace: () => 'ws-a' };
+    const displayPort = {
+        workspaceKey: (ws) => (ws === 'ws-a' ? 7 : null),
+        workspace: () => 'ws-a',
+        monitorIdOf: (logical) => (logical ? `id-of-${logical.get_number()}` : null),
+    };
 
     it('reports facts in domain vocabulary', () => {
         const port = new MutterWindowPort(displayPort);
@@ -147,7 +151,7 @@ describe('MutterWindowPort', () => {
             id: 1,
             tilable: true,
             workspace: 7,
-            monitor: 'DP-1',
+            monitor: 'id-of-0',
             maximized: true,
             frame: { x: 1, y: 2, width: 3, height: 4 },
         });
@@ -213,6 +217,7 @@ describe('MutterDisplayPort', () => {
                 get_logical_monitors: () => [
                     logical('eDP-1', 0, fakeMonitor('eDP-1', 'unknown', 'x', 'y')),
                     logical('DP-1', 1),
+                    logical('HDMI-1', 2, fakeMonitor('HDMI-1', 'GSM', '27UK', '9')),
                 ],
             }),
         };
@@ -220,12 +225,28 @@ describe('MutterDisplayPort', () => {
         global.display.get_monitor_geometry = (i) => ({ x: i * 1000, y: 0, width: 1000, height: 1000 });
     });
 
-    it('builds a topology with connector ids and Mutter-style EDID ids', () => {
+    it('builds a topology with Mutter-style EDID ids, falling back to the connector', () => {
         const topology = new MutterDisplayPort().topology();
-        expect(topology.monitors.map((m) => [m.id, m.edid, m.primary])).toEqual([
-            ['eDP-1', 'CONNECTOR:eDP-1', true],
-            ['DP-1', 'EDID:DEL:U27:1', false],
+        expect(topology.monitors.map((m) => [m.id, m.connector, m.edid, m.primary])).toEqual([
+            ['CONNECTOR:eDP-1', 'eDP-1', 'CONNECTOR:eDP-1', true],
+            ['EDID:DEL:U27:1', 'DP-1', 'EDID:DEL:U27:1', false],
+            ['EDID:GSM:27UK:9', 'HDMI-1', 'EDID:GSM:27UK:9', false],
         ]);
+    });
+
+    it('tells identical twins apart by connector and maps logical monitors to ids', () => {
+        global.backend = {
+            get_monitor_manager: () => ({
+                get_logical_monitors: () => [
+                    { get_number: () => 0, get_monitors: () => [fakeMonitor('DP-1')] },
+                    { get_number: () => 1, get_monitors: () => [fakeMonitor('DP-2')] },
+                ],
+            }),
+        };
+        const port = new MutterDisplayPort();
+        expect(port.topology().monitors.map((m) => m.id)).toEqual(['CONNECTOR:DP-1', 'CONNECTOR:DP-2']);
+        expect(port.monitorIdOf({ get_number: () => 1 })).toBe('CONNECTOR:DP-2');
+        expect(port.monitorIdOf(null)).toBeNull();
     });
 
     it('assigns stable workspace tokens and reports removed ones', () => {
